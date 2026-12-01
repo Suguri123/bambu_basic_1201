@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AI 모델링으로 만드는 크리스마스 오브제</title>
+<meta name="description" content="2026 제주콘텐츠코리아랩 · 3D 심화과정 교안 슬라이드">
+<meta property="og:title" content="AI 모델링으로 만드는 크리스마스 오브제">
+<meta property="og:description" content="2026 제주콘텐츠코리아랩 · 3D 심화과정 교안 슬라이드">
+<meta property="og:image" content="slides/slide01.png">
+<style>
+  :root {
+    --bg: #14161c;
+    --panel: #1d2029;
+    --line: #2e3340;
+    --text: #e8eaf0;
+    --muted: #9aa1b2;
+    --accent: #5b7fe0;
+    --bar-h: 52px;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif;
+    overflow: hidden;
+    -webkit-tap-highlight-color: transparent;
+  }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+  button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  #app { display: flex; flex-direction: column; height: 100dvh; }
+
+  /* 무대 */
+  #stage {
+    position: relative; flex: 1; min-height: 0;
+    display: flex; align-items: center; justify-content: center;
+    padding: 16px;
+  }
+  #slide {
+    max-width: 100%; max-height: 100%;
+    aspect-ratio: 16 / 9;
+    width: auto; height: auto;
+    object-fit: contain;
+    background: #fff;
+    border-radius: 6px;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, .45);
+    user-select: none; -webkit-user-drag: none;
+  }
+  .hit {
+    position: absolute; top: 0; bottom: 0; width: 22%;
+    display: flex; align-items: center;
+    opacity: 0; transition: opacity .15s;
+  }
+  .hit:hover, .hit:focus-visible { opacity: 1; }
+  .hit.prev { left: 0; justify-content: flex-start; padding-left: 14px; }
+  .hit.next { right: 0; width: 60%; justify-content: flex-end; padding-right: 14px; }
+  .hit span {
+    width: 44px; height: 44px; border-radius: 50%;
+    background: rgba(20, 22, 28, .7); border: 1px solid var(--line);
+    display: grid; place-items: center; font-size: 20px;
+  }
+  .hit:disabled { display: none; }
+
+  /* 하단 바 */
+  #bar {
+    height: var(--bar-h); flex: none;
+    display: flex; align-items: center; gap: 4px;
+    padding: 0 10px calc(env(safe-area-inset-bottom, 0px));
+    background: var(--panel); border-top: 1px solid var(--line);
+    position: relative;
+  }
+  #progress {
+    position: absolute; left: 0; top: -2px; height: 2px;
+    background: var(--accent); transition: width .2s;
+  }
+  .btn {
+    min-width: 40px; height: 36px; padding: 0 10px; border-radius: 8px;
+    display: inline-grid; place-items: center; font-size: 16px;
+  }
+  .btn:hover { background: rgba(255, 255, 255, .08); }
+  .btn:disabled { opacity: .3; cursor: default; background: none; }
+  #count { font-variant-numeric: tabular-nums; font-size: 14px; color: var(--muted); padding: 0 6px; white-space: nowrap; }
+  #count b { color: var(--text); font-weight: 600; }
+  #title {
+    flex: 1; min-width: 0; padding: 0 10px;
+    font-size: 14px; color: var(--muted);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+
+  /* 전체 보기 */
+  #grid {
+    position: fixed; inset: 0; z-index: 10;
+    background: var(--bg); overflow-y: auto;
+    padding: 20px; display: none;
+  }
+  #grid.open { display: block; }
+  #grid header {
+    display: flex; align-items: center; justify-content: space-between;
+    max-width: 1400px; margin: 0 auto 16px;
+  }
+  #grid h1 { font-size: 18px; margin: 0; font-weight: 600; }
+  #thumbs {
+    max-width: 1400px; margin: 0 auto;
+    display: grid; gap: 14px;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  }
+  .thumb { text-align: left; border-radius: 8px; padding: 6px; }
+  .thumb:hover { background: rgba(255, 255, 255, .06); }
+  .thumb.current { background: rgba(91, 127, 224, .18); }
+  .thumb img {
+    width: 100%; aspect-ratio: 16 / 9; display: block;
+    background: #fff; border-radius: 4px;
+  }
+  .thumb div {
+    margin-top: 6px; font-size: 13px; color: var(--muted);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .thumb div b { color: var(--text); margin-right: 6px; font-variant-numeric: tabular-nums; }
+
+  /* 전체 화면: 바를 숨기고 슬라이드만 */
+  :fullscreen #bar { display: none; }
+  :fullscreen #stage { padding: 0; background: #000; }
+  :fullscreen #slide { border-radius: 0; box-shadow: none; }
+
+  @media (max-width: 600px) {
+    #stage { padding: 8px; }
+    #title { display: none; }
+    #bar { justify-content: space-between; }
+    .hit { display: none; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <main id="stage">
+    <img id="slide" alt="">
+    <button class="hit prev" id="hitPrev" aria-label="이전 슬라이드"><span>‹</span></button>
+    <button class="hit next" id="hitNext" aria-label="다음 슬라이드"><span>›</span></button>
+  </main>
+  <nav id="bar" aria-label="슬라이드 탐색">
+    <div id="progress"></div>
+    <button class="btn" id="btnPrev" aria-label="이전 슬라이드" title="이전 (←)">‹</button>
+    <span id="count" aria-live="polite"></span>
+    <button class="btn" id="btnNext" aria-label="다음 슬라이드" title="다음 (→)">›</button>
+    <span id="title"></span>
+    <button class="btn" id="btnGrid" title="전체 보기 (G)">▦ <span style="font-size:13px;margin-left:6px">목록</span></button>
+    <button class="btn" id="btnFull" title="전체 화면 (F)">⛶</button>
+  </nav>
+</div>
+
+<section id="grid" aria-label="전체 슬라이드">
+  <header>
+    <h1>AI 모델링으로 만드는 크리스마스 오브제</h1>
+    <button class="btn" id="btnClose" title="닫기 (Esc)">✕ 닫기</button>
+  </header>
+  <div id="thumbs"></div>
+</section>
+
+<script>
+const TITLES = [
+  "AI 모델링으로 만드는 크리스마스 오브제",
+  "계정과 프로그램",
+  "3D프린터란?",
+  "3D 슬라이서란?",
+  "3D프린팅 과정",
+  "3D슬라이서의 역할",
+  "필라멘트 재료 선택 시 주의사항",
+  "실습 3D 프린터",
+  "두 프린터는 출력 크기와 구조가 다릅니다",
+  "Bambu Studio 설치 & 초기 설정",
+  "Bambu Studio 화면 구성",
+  "Bambu Studio 조작 5단계",
+  "출력 필수 슬라이서 설정 6가지",
+  "온라인 무료 모델 바로 불러오기 (MakerWorld)",
+  "실습 | AMS 멀티컬러 ① 필라멘트 슬롯 지정",
+  "실습 | AMS 멀티컬러 ② 색칠 도구 (Color Painting)",
+  "Meshy AI로 3D 모델 만들기",
+  "AI 3D 모델링, 세 가지 방법",
+  "① 이미지를 3D 모델로 (Image to 3D)",
+  "② 온라인 Meshy Agent",
+  "Meshy Agent 프롬프트 예시",
+  "③ Meshy Agent/Desktop 으로 클리커 디자인하기",
+  "AI가 직접 조작하는 Blender",
+  "Blender와 AI는 어떻게 연결될까?",
+  "크리스마스 오너먼트 만들기",
+  "언제 무엇을 쓸까?",
+  "감사합니다"
+];
+const N = TITLES.length;
+const src = i => `slides/slide${String(i + 1).padStart(2, "0")}.png`;
+const $ = id => document.getElementById(id);
+
+const img = $("slide"), grid = $("grid"), thumbs = $("thumbs");
+let cur = 0;
+
+function fromHash() {
+  const n = parseInt(location.hash.slice(1), 10);
+  return Number.isFinite(n) ? Math.min(N, Math.max(1, n)) - 1 : 0;
+}
+
+function show(i, push = true) {
+  cur = Math.min(N - 1, Math.max(0, i));
+  img.src = src(cur);
+  img.alt = `슬라이드 ${cur + 1}: ${TITLES[cur]}`;
+  $("count").innerHTML = `<b>${cur + 1}</b> / ${N}`;
+  $("title").textContent = TITLES[cur];
+  $("progress").style.width = `${((cur + 1) / N) * 100}%`;
+  $("btnPrev").disabled = $("hitPrev").disabled = cur === 0;
+  $("btnNext").disabled = $("hitNext").disabled = cur === N - 1;
+  document.title = `${cur + 1}. ${TITLES[cur]}`;
+  if (push) history.replaceState(null, "", `#${cur + 1}`);
+  // 앞뒤 슬라이드 미리 받기
+  [cur + 1, cur - 1].forEach(j => { if (j >= 0 && j < N) new Image().src = src(j); });
+}
+const next = () => show(cur + 1);
+const prev = () => show(cur - 1);
+
+function openGrid() {
+  if (!thumbs.children.length) {
+    TITLES.forEach((t, i) => {
+      const b = document.createElement("button");
+      b.className = "thumb";
+      b.innerHTML = `<img loading="lazy" src="${src(i)}" alt=""><div><b>${i + 1}</b></div>`;
+      b.querySelector("div").append(t);
+      b.onclick = () => { show(i); closeGrid(); };
+      thumbs.append(b);
+    });
+  }
+  [...thumbs.children].forEach((b, i) => b.classList.toggle("current", i === cur));
+  grid.classList.add("open");
+  thumbs.children[cur].scrollIntoView({ block: "center" });
+  thumbs.children[cur].focus({ preventScroll: true });
+}
+function closeGrid() { grid.classList.remove("open"); }
+
+function toggleFull() {
+  if (document.fullscreenElement) document.exitFullscreen();
+  else $("app").requestFullscreen?.();
+}
+
+$("btnPrev").onclick = $("hitPrev").onclick = prev;
+$("btnNext").onclick = $("hitNext").onclick = next;
+$("btnGrid").onclick = openGrid;
+$("btnClose").onclick = closeGrid;
+$("btnFull").onclick = toggleFull;
+if (!document.documentElement.requestFullscreen) $("btnFull").hidden = true;
+
+addEventListener("keydown", e => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const open = grid.classList.contains("open");
+  if (e.key === "Escape" && open) return closeGrid();
+  if (e.key === "g" || e.key === "G" || e.key === "ㅎ") return open ? closeGrid() : openGrid();
+  if (open) return;
+  switch (e.key) {
+    case "ArrowRight": case "ArrowDown": case "PageDown": case " ": e.preventDefault(); next(); break;
+    case "ArrowLeft": case "ArrowUp": case "PageUp": case "Backspace": e.preventDefault(); prev(); break;
+    case "Home": show(0); break;
+    case "End": show(N - 1); break;
+    case "f": case "F": case "ㄹ": toggleFull(); break;
+  }
+});
+
+// 터치: 좌우로 밀기, 살짝 누르면 화면 좌/우 절반 기준 이동
+let sx = 0, sy = 0;
+const stage = $("stage");
+stage.addEventListener("touchstart", e => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
+stage.addEventListener("touchend", e => {
+  const t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
+  if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.5) { dx < 0 ? next() : prev(); e.preventDefault(); }
+  else if (Math.abs(dx) < 8 && Math.abs(dy) < 8 && matchMedia("(max-width: 600px)").matches) {
+    t.clientX < innerWidth * 0.3 ? prev() : next(); e.preventDefault();
+  }
+});
+
+addEventListener("hashchange", () => show(fromHash(), false));
+show(fromHash(), false);
+</script>
+</body>
+</html>
